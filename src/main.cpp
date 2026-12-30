@@ -24,13 +24,11 @@ void DrawPlayer(Player* p) {
     }
 }
 
-
-
 void UpdatePlayer(Player* p, int x_diff, int y_diff) {
     Pos* face = &p->snake.front();
-    p->snake.pop();
     if(face->x + x_diff < 0 || face->x + x_diff > WIDTH || face->y + y_diff < 0 || face->y + y_diff > HEIGHT) return; // out of bound
     p->snake.push({face->x + x_diff, face->y + y_diff});
+    p->snake.pop();
 }
 
 int main() {
@@ -38,12 +36,22 @@ int main() {
     SetTargetFPS(20);
     Player p;
     p.snake.push({SPAWN_X - BLOCK_WIDTH / 2, SPAWN_Y - BLOCK_HEIGHT / 2});
+    int x, y = 0;
     while (!WindowShouldClose()) {
         BeginDrawing();
-        if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) UpdatePlayer(&p, 1 * BLOCK_WIDTH, 0);
-        if (IsKeyDown(KEY_LEFT)  || IsKeyDown(KEY_A)) UpdatePlayer(&p, -1 * BLOCK_WIDTH, 0);
-        if (IsKeyDown(KEY_DOWN)  || IsKeyDown(KEY_S)) UpdatePlayer(&p, 0, 1 * BLOCK_HEIGHT);
-        if (IsKeyDown(KEY_UP)    || IsKeyDown(KEY_W)) UpdatePlayer(&p, 0, -1 * BLOCK_HEIGHT);
+        UpdatePlayer(&p, x * BLOCK_WIDTH, y * BLOCK_HEIGHT);
+        if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) {
+            x = 1; y = 0;
+        }
+        if (IsKeyDown(KEY_LEFT)  || IsKeyDown(KEY_A)) {
+            x = -1; y = 0;
+        }
+        if (IsKeyDown(KEY_DOWN)  || IsKeyDown(KEY_S)) {
+            x = 0; y = 1;
+        }
+        if (IsKeyDown(KEY_UP)    || IsKeyDown(KEY_W)) {
+            x = 0; y = -1;
+        }
         ClearBackground(BLACK);
         DrawPlayer(&p);
         EndDrawing();
