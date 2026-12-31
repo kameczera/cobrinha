@@ -7,85 +7,112 @@ inline constexpr unsigned int WIDTH = 1500;
 inline constexpr unsigned int HEIGHT = 1500;
 inline constexpr unsigned int BLOCK_WIDTH = 30;
 inline constexpr unsigned int BLOCK_HEIGHT = 30;
-inline constexpr unsigned int SPAWN_X = WIDTH / 2;
-inline constexpr unsigned int SPAWN_Y = HEIGHT / 2;
+inline constexpr unsigned int COLS = WIDTH / BLOCK_WIDTH - 1;
+inline constexpr unsigned int ROWS = HEIGHT / BLOCK_HEIGHT - 1;
+
+enum Movement { NONE, UP, DOWN, LEFT, RIGHT };
 
 struct Pos {
     int x;
     int y;
 };
 
-struct Player {
-    std::queue<Pos> snake;
-};
+void DrawCell(Pos cell, Color c) {
+    DrawRectangle(cell.x * BLOCK_WIDTH, cell.y * BLOCK_HEIGHT, BLOCK_WIDTH, BLOCK_HEIGHT, c);
+}
 
 struct Food {
-    bool is_taken;
-    Pos p; 
+    Pos p;
 };
 
-void DrawPlayer(Player* p) {
-    for(std::queue<Pos> temp = p->snake; !temp.empty(); temp.pop()) {
-        DrawRectangle(temp.front().x, temp.front().y, BLOCK_WIDTH, BLOCK_HEIGHT, GREEN);
+class Snake {
+public:
+    explicit Snake(Pos start) { body.push(start); }
+
+    void Turn(Movement m) { movement = m; }
+
+    void Update(const Food& f, bool& is_taken) {
+        Pos next = body.back();
+
+        switch (movement) {
+            case UP:    next.y -= 1; break;
+            case DOWN:  next.y += 1; break;
+            case LEFT:  next.x -= 1;  break;
+            case RIGHT: next.x += 1;  break;
+            case NONE:  break;
+        }
+
+        if (next.x < 0) next.x = COLS;
+        else if(next.x > COLS) next.x = 0;
+        else if(next.y < 0) next.y = ROWS;
+        else if(next.y > ROWS) next.y = 0; 
+            // || next.x > COLS || next.y < 0 || next.y > ROWS) return; // out of bound
+
+        body.push(next);
+        if (f.p.x == next.x && f.p.y == next.y) {
+            is_taken = true;
+        } else {
+            body.pop();
+        }
     }
-}
 
-void UpdatePlayer(Player* p, int x_diff, int y_diff, Food* f) {
-    Pos* face = &p->snake.back();
-    int new_x = face->x + x_diff;
-    int new_y = face->y + y_diff;
-    if(new_x < 0 || new_x > WIDTH || new_y < 0 || new_y > HEIGHT) return; // out of bound
-    p->snake.push({new_x, new_y});
-    if(f->p.x == new_x & f->p.y == new_y) {
-        f->is_taken = true;
-    } else {
-        p->snake.pop();
+    void Draw() const {
+        for (std::queue<Pos> temp = body; !temp.empty(); temp.pop()) {
+            DrawCell(temp.front(), GREEN);
+        }
     }
-}
 
-void SpawnFood(Food* f) {
-    srand(time(NULL));
-    int high_width = WIDTH / BLOCK_WIDTH;
-    int high_height = HEIGHT / BLOCK_HEIGHT;
+private:
+    std::queue<Pos> body;
+    Movement movement = NONE;
+};
 
-    f->p.x = (rand() % high_width) * BLOCK_WIDTH - BLOCK_WIDTH / 2;
-    f->p.y = (rand() % high_height) * BLOCK_HEIGHT - BLOCK_HEIGHT / 2;
+void SpawnFood(Food* f, bool* is_taken) {
     
-    f->is_taken = false;
+
+    f->p.x = (rand() % COLS);
+    f->p.y = (rand() % ROWS);
+
+    *is_taken = false;
 }
 
 void DrawFood(Food* f) {
-    DrawRectangle(f->p.x, f->p.y, BLOCK_WIDTH, BLOCK_HEIGHT, RED);
+    DrawCell(Pos{f->p.x, f->p.y}, RED);
+}
+
+void GetMovement(Movement* m) {
+    if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) {
+        *m = RIGHT;
+    }
+    if (IsKeyDown(KEY_LEFT)  || IsKeyDown(KEY_A)) {
+        *m = LEFT;
+    }
+    if (IsKeyDown(KEY_DOWN)  || IsKeyDown(KEY_S)) {
+        *m = DOWN;
+    }
+    if (IsKeyDown(KEY_UP)    || IsKeyDown(KEY_W)) {
+        *m = UP;
+    }
 }
 
 int main() {
+    srand(time(NULL));
     InitWindow(WIDTH, HEIGHT, "Cobrinha");
     SetTargetFPS(10);
-    Player p;
+    Snake snake({COLS / 2, ROWS / 2});
     Food f;
-    f.is_taken = true;
+    bool is_taken = true;
     f.p = {0, 0};
-    p.snake.push({SPAWN_X - BLOCK_WIDTH / 2, SPAWN_Y - BLOCK_HEIGHT / 2});
-    int x = 0, y = 0;
+    Movement m = NONE;
     while (!WindowShouldClose()) {
         BeginDrawing();
-        if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) {
-            x = 1; y = 0;
-        }
-        if (IsKeyDown(KEY_LEFT)  || IsKeyDown(KEY_A)) {
-            x = -1; y = 0;
-        }
-        if (IsKeyDown(KEY_DOWN)  || IsKeyDown(KEY_S)) {
-            x = 0; y = 1;
-        }
-        if (IsKeyDown(KEY_UP)    || IsKeyDown(KEY_W)) {
-            x = 0; y = -1;
-        }
+        GetMovement(&m);
         ClearBackground(BLACK);
-        UpdatePlayer(&p, x * BLOCK_WIDTH, y * BLOCK_HEIGHT, &f);
-        DrawPlayer(&p);
-        if(f.is_taken) {
-            SpawnFood(&f);
+        snake.Turn(m);
+        snake.Update(f, is_taken);
+        snake.Draw();
+        if(is_taken) {
+            SpawnFood(&f, &is_taken);
         }
         DrawFood(&f);
         EndDrawing();
