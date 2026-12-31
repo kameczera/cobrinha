@@ -29,7 +29,15 @@ class Snake {
 public:
     explicit Snake(Pos start) { body.push(start); }
 
-    void Turn(Movement m) { movement = m; }
+    void Turn(Movement m) {
+        switch (m) {
+            case UP: if(movement != DOWN) movement = m; break;
+            case DOWN: if(movement != UP) movement = m; break;
+            case LEFT: if(movement != RIGHT) movement = m; break;
+            case RIGHT: if(movement != LEFT) movement = m; break;
+            case NONE: break;
+        }
+    }
 
     void Update(const Food& f, bool& is_taken) {
         Pos next = body.back();
@@ -45,8 +53,7 @@ public:
         if (next.x < 0) next.x = COLS;
         else if(next.x > COLS) next.x = 0;
         else if(next.y < 0) next.y = ROWS;
-        else if(next.y > ROWS) next.y = 0; 
-            // || next.x > COLS || next.y < 0 || next.y > ROWS) return; // out of bound
+        else if(next.y > ROWS) next.y = 0;
 
         body.push(next);
         if (f.p.x == next.x && f.p.y == next.y) {
@@ -68,8 +75,6 @@ private:
 };
 
 void SpawnFood(Food* f, bool* is_taken) {
-    
-
     f->p.x = (rand() % COLS);
     f->p.y = (rand() % ROWS);
 
