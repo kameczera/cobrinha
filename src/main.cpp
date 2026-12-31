@@ -1,4 +1,5 @@
 #include "raylib.h"
+#include <iostream>
 #include <queue>
 #include <vector>
 
@@ -18,28 +19,56 @@ struct Player {
     std::queue<Pos> snake;
 };
 
+struct Food {
+    bool is_taken;
+    Pos p; 
+};
+
 void DrawPlayer(Player* p) {
     for(std::queue<Pos> temp = p->snake; !temp.empty(); temp.pop()) {
         DrawRectangle(temp.front().x, temp.front().y, BLOCK_WIDTH, BLOCK_HEIGHT, GREEN);
     }
 }
 
-void UpdatePlayer(Player* p, int x_diff, int y_diff) {
-    Pos* face = &p->snake.front();
-    if(face->x + x_diff < 0 || face->x + x_diff > WIDTH || face->y + y_diff < 0 || face->y + y_diff > HEIGHT) return; // out of bound
-    p->snake.push({face->x + x_diff, face->y + y_diff});
-    p->snake.pop();
+void UpdatePlayer(Player* p, int x_diff, int y_diff, Food* f) {
+    Pos* face = &p->snake.back();
+    int new_x = face->x + x_diff;
+    int new_y = face->y + y_diff;
+    if(new_x < 0 || new_x > WIDTH || new_y < 0 || new_y > HEIGHT) return; // out of bound
+    p->snake.push({new_x, new_y});
+    if(f->p.x == new_x & f->p.y == new_y) {
+        f->is_taken = true;
+    } else {
+        p->snake.pop();
+    }
+}
+
+void SpawnFood(Food* f) {
+    srand(time(NULL));
+    int high_width = WIDTH / BLOCK_WIDTH;
+    int high_height = HEIGHT / BLOCK_HEIGHT;
+
+    f->p.x = (rand() % high_width) * BLOCK_WIDTH - BLOCK_WIDTH / 2;
+    f->p.y = (rand() % high_height) * BLOCK_HEIGHT - BLOCK_HEIGHT / 2;
+    
+    f->is_taken = false;
+}
+
+void DrawFood(Food* f) {
+    DrawRectangle(f->p.x, f->p.y, BLOCK_WIDTH, BLOCK_HEIGHT, RED);
 }
 
 int main() {
     InitWindow(WIDTH, HEIGHT, "Cobrinha");
-    SetTargetFPS(20);
+    SetTargetFPS(10);
     Player p;
+    Food f;
+    f.is_taken = true;
+    f.p = {0, 0};
     p.snake.push({SPAWN_X - BLOCK_WIDTH / 2, SPAWN_Y - BLOCK_HEIGHT / 2});
-    int x, y = 0;
+    int x = 0, y = 0;
     while (!WindowShouldClose()) {
         BeginDrawing();
-        UpdatePlayer(&p, x * BLOCK_WIDTH, y * BLOCK_HEIGHT);
         if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) {
             x = 1; y = 0;
         }
@@ -53,7 +82,12 @@ int main() {
             x = 0; y = -1;
         }
         ClearBackground(BLACK);
+        UpdatePlayer(&p, x * BLOCK_WIDTH, y * BLOCK_HEIGHT, &f);
         DrawPlayer(&p);
+        if(f.is_taken) {
+            SpawnFood(&f);
+        }
+        DrawFood(&f);
         EndDrawing();
     }
 
